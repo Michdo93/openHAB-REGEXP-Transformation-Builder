@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>openHAB REGEXP Transformation Builder | Smart Home Labor</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Modern Amber/Orange Theme für RegEx Testing */
+        .text-regex-amber { color: #f59e0b; }
+        .bg-regex-amber { background-color: #f59e0b; }
+        .hover\:bg-regex-amber-dark:hover { background-color: #d97706; }
+        .border-regex-amber { border-color: #f59e0b; }
+        .bg-regex-amber-light { background-color: rgba(245, 158, 11, 0.1); }
+    </style>
+</head>
+<body class="bg-gradient-to-tr from-slate-950 via-slate-900 to-slate-950 text-slate-200 min-h-screen flex flex-col items-center p-4 md:p-8">
+
+    <div class="max-w-6xl w-full space-y-6">
+        
+        <div class="text-center py-4">
+            <span class="text-xs font-bold uppercase tracking-widest text-regex-amber bg-regex-amber-light px-3 py-1 rounded-full font-mono font-semibold">Parser Utility</span>
+            <h1 class="text-3xl md:text-4xl font-black tracking-tight mt-3 text-white">REGEXP Transformation Builder</h1>
+            <p class="text-sm text-slate-400 mt-2">Prüfe, optimiere und generiere openHAB-konforme RegEx-Muster für deine Items und Bindings.</p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            
+            <div class="lg:col-span-5 bg-slate-900/80 backdrop-blur-md p-6 rounded-2xl shadow-xl border border-white/5 flex flex-col space-y-4">
+                <h2 class="text-lg font-bold text-white flex items-center gap-2">
+                    <span>⚙️</span> RegEx & Testdaten
+                </h2>
+
+                <div class="flex justify-between items-center">
+                    <label class="block text-xs text-slate-400">Deine Rohdaten (Payload)</label>
+                    <button onclick="loadSampleData()" class="bg-slate-800 hover:bg-slate-700 text-[10px] font-bold py-1 px-2.5 rounded-lg border border-slate-700 transition-all">
+                        Beispiel laden 💡
+                    </button>
+                </div>
+
+                <textarea id="payloadInput" placeholder="Füge hier den unformatierten Text ein, aus dem du Daten extrahieren möchtest..." 
+                    class="w-full h-[150px] p-3 bg-slate-950 text-slate-300 font-mono text-xs border border-slate-800 rounded-xl outline-none resize-none focus:border-regex-amber transition-all"></textarea>
+
+                <div>
+                    <label class="block text-xs text-slate-400 mb-1">openHAB RegEx Muster</label>
+                    <input type="text" id="regexInput" placeholder="z.B. .*Temperatur: (\d+\.\d+).*" 
+                        class="w-full border border-slate-800 rounded-lg p-2.5 bg-slate-950 text-xs text-regex-amber font-mono outline-none focus:border-regex-amber">
+                </div>
+
+                <div id="validationResult" class="bg-slate-950/50 border border-slate-800 rounded-xl p-4 space-y-2 text-xs">
+                    <div class="flex items-center gap-2">
+                        <span id="badgeFullMatch" class="w-3.5 h-3.5 rounded-full bg-slate-800 flex items-center justify-center text-[9px] font-bold text-slate-400">?</span>
+                        <span id="textFullMatch" class="text-slate-400">Prüfe Zeilenabdeckung...</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span id="badgeCaptureGroup" class="w-3.5 h-3.5 rounded-full bg-slate-800 flex items-center justify-center text-[9px] font-bold text-slate-400">?</span>
+                        <span id="textCaptureGroup" class="text-slate-400">Prüfe Capture-Group...</span>
+                    </div>
+                </div>
+
+                <button id="fixBtn" class="hidden w-full bg-slate-800 hover:bg-slate-700 text-xs text-regex-amber border border-regex-amber/30 py-2 px-4 rounded-xl font-bold transition-all">
+                    Automatisch openHAB-konform machen (.* hinzufügen) 🔧
+                </button>
+            </div>
+
+            <div class="lg:col-span-7 bg-slate-900/80 backdrop-blur-md p-6 rounded-2xl shadow-xl border border-white/5 flex flex-col space-y-4">
+                <h2 class="text-lg font-bold text-white flex items-center gap-2">
+                    <span>🔍</span> Analyse & Integration
+                </h2>
+
+                <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 space-y-1">
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">Extrahiertes Ergebnis (Zurückgegebener Wert)</span>
+                    <div id="extractedValue" class="text-lg font-mono font-bold text-emerald-400 min-h-[28px]">-</div>
+                </div>
+
+                <div class="bg-slate-950/30 p-4 rounded-xl border border-slate-800 space-y-3">
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">openHAB Integration</h3>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="block text-[10px] text-slate-500 mb-1">Item Typ</label>
+                            <select id="itemType" class="w-full border border-slate-700 rounded-lg p-2 bg-slate-950 text-xs text-white">
+                                <option value="Number">Number (Messwerte)</option>
+                                <option value="String">String (Text)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] text-slate-500 mb-1">Item Name</label>
+                            <input type="text" id="itemName" value="My_Extracted_Value" class="w-full border border-slate-700 rounded-lg p-2 bg-slate-950 text-xs text-white">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="space-y-3 flex-grow">
+                    <div>
+                        <div class="flex justify-between items-center mb-1">
+                            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Profile / Transformation Syntax</span>
+                            <button onclick="copyToClipboard('profileOutput')" class="text-[10px] text-regex-amber hover:underline font-mono">Kopieren</button>
+                        </div>
+                        <input type="text" id="profileOutput" readonly placeholder="Wird generiert..." 
+                            class="w-full border border-slate-800 rounded-lg p-2.5 bg-slate-950 text-xs text-regex-amber font-mono outline-none">
+                    </div>
+
+                    <div>
+                        <div class="flex justify-between items-center mb-1">
+                            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">openHAB .items Definition (DSL)</span>
+                            <button onclick="copyToClipboard('itemOutput')" class="text-[10px] text-regex-amber hover:underline font-mono">Kopieren</button>
+                        </div>
+                        <textarea id="itemOutput" readonly placeholder="Wird generiert..." 
+                            class="w-full h-[80px] p-2.5 bg-slate-950 text-emerald-400 font-mono text-xs border border-slate-800 rounded-xl outline-none resize-none"></textarea>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        const payloadInput = document.getElementById('payloadInput');
+        const regexInput = document.getElementById('regexInput');
+        
+        const badgeFullMatch = document.getElementById('badgeFullMatch');
+        const textFullMatch = document.getElementById('textFullMatch');
+        const badgeCaptureGroup = document.getElementById('badgeCaptureGroup');
+        const textCaptureGroup = document.getElementById('textCaptureGroup');
+        
+        const fixBtn = document.getElementById('fixBtn');
+        const extractedValue = document.getElementById('extractedValue');
+        
+        const itemType = document.getElementById('itemType');
+        const itemName = document.getElementById('itemName');
+        const profileOutput = document.getElementById('profileOutput');
+        const itemOutput = document.getElementById('itemOutput');
+
+        // Beispiel-Daten laden
+        function loadSampleData() {
+            payloadInput.value = "STATUS: OK | Temp: 22.4C | Humidity: 45% | Battery: 100%";
+            regexInput.value = ".*Temp: (\\d+\\.\\d+)C.*";
+            evaluateRegex();
+        }
+
+        // Automatische Fixer-Logik (Fügt .* am Anfang und Ende hinzu, wenn sie fehlen)
+        fixBtn.addEventListener('click', () => {
+            let current = regexInput.value.trim();
+            if (!current) return;
+
+            if (!current.startsWith(".*")) {
+                current = ".*" + current;
+            }
+            if (!current.endsWith(".*")) {
+                current = current + ".*";
+            }
+            regexInput.value = current;
+            evaluateRegex();
+        });
+
+        // Haupt-Evaluationsfunktion
+        function evaluateRegex() {
+            const payload = payloadInput.value;
+            const patternStr = regexInput.value;
+
+            // Zurücksetzen bei leerem Input
+            if (!payload || !patternStr) {
+                extractedValue.innerText = "-";
+                extractedValue.className = "text-lg font-mono font-bold text-slate-500";
+                resetValidationState();
+                return;
+            }
+
+            try {
+                // Erstelle regulären Ausdruck (wir prüfen zeilenübergreifend und fall-insensitive)
+                const regex = new RegExp(patternStr, 'i');
+                const match = payload.match(regex);
+
+                // 1. Validierung: Matcht es die gesamte Payload?
+                // Um festzustellen, ob das Muster die komplette Zeile schluckt, vergleichen wir den Match-String [0] mit der Payload
+                const matchesFully = match && match[0] === payload;
+
+                if (matchesFully) {
+                    badgeFullMatch.innerText = "✓";
+                    badgeFullMatch.className = "w-3.5 h-3.5 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-[9px] font-bold";
+                    textFullMatch.innerText = "Muster deckt die gesamte Payload ab (openHAB-konform).";
+                    textFullMatch.className = "text-emerald-400";
+                    fixBtn.classList.add('hidden');
+                } else {
+                    badgeFullMatch.innerText = "✗";
+                    badgeFullMatch.className = "w-3.5 h-3.5 rounded-full bg-red-500/20 text-red-400 flex items-center justify-center text-[9px] font-bold";
+                    textFullMatch.innerText = "Muster deckt NICHT den ganzen Text ab! openHAB wird fehlschlagen.";
+                    textFullMatch.className = "text-red-400";
+                    fixBtn.classList.remove('hidden');
+                }
+
+                // 2. Validierung: Gibt es exakt eine Capture-Group?
+                // Wir zählen die nicht-entkommenden, öffnenden runden Klammern im RegEx (die keine non-capturing groups (?:) sind)
+                const captureGroupsCount = (patternStr.match(/\((?!\?:)/g) || []).length;
+
+                if (captureGroupsCount === 1) {
+                    badgeCaptureGroup.innerText = "✓";
+                    badgeCaptureGroup.className = "w-3.5 h-3.5 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-[9px] font-bold";
+                    textCaptureGroup.innerText = "Exakt eine Capture-Group (Wert-Klammer) vorhanden.";
+                    textCaptureGroup.className = "text-emerald-400";
+                } else {
+                    badgeCaptureGroup.innerText = "✗";
+                    badgeCaptureGroup.className = "w-3.5 h-3.5 rounded-full bg-red-500/20 text-red-400 flex items-center justify-center text-[9px] font-bold";
+                    textCaptureGroup.innerText = `Gefunden: ${captureGroupsCount} Capture-Groups. Es muss genau EINE sein!`;
+                    textCaptureGroup.className = "text-red-400";
+                }
+
+                // 3. Extrahierten Wert bestimmen (Match aus der ersten Capture-Group)
+                if (match && match[1] !== undefined) {
+                    extractedValue.innerText = match[1];
+                    extractedValue.className = "text-lg font-mono font-bold text-emerald-400";
+                    
+                    // Automatische Typ-Empfehlung
+                    if (!isNaN(match[1]) && match[1].trim() !== "") {
+                        itemType.value = "Number";
+                    } else {
+                        itemType.value = "String";
+                    }
+                } else {
+                    extractedValue.innerText = "[Kein Match in Capture-Group 1 gefunden]";
+                    extractedValue.className = "text-xs font-mono font-bold text-red-400";
+                }
+
+                generateOpenHabSyntax(patternStr);
+
+            } catch (err) {
+                extractedValue.innerText = `[Ungültige RegEx Syntax: ${err.message}]`;
+                extractedValue.className = "text-xs font-mono font-bold text-red-400";
+                resetValidationState();
+            }
+        }
+
+        function resetValidationState() {
+            badgeFullMatch.innerText = "?";
+            badgeFullMatch.className = "w-3.5 h-3.5 rounded-full bg-slate-800 flex items-center justify-center text-[9px] font-bold text-slate-400";
+            textFullMatch.innerText = "Warte auf Input...";
+            textFullMatch.className = "text-slate-400";
+
+            badgeCaptureGroup.innerText = "?";
+            badgeCaptureGroup.className = "w-3.5 h-3.5 rounded-full bg-slate-800 flex items-center justify-center text-[9px] font-bold text-slate-400";
+            textCaptureGroup.innerText = "Warte auf Input...";
+            textCaptureGroup.className = "text-slate-400";
+            
+            fixBtn.classList.add('hidden');
+            profileOutput.value = "";
+            itemOutput.value = "";
+        }
+
+        // Generiert die openHAB Item-Definition
+        function generateOpenHabSyntax(pattern) {
+            const type = itemType.value;
+            const name = itemName.value;
+            
+            // Format-Pattern
+            let patternLabel = type === "Number" ? "[%.1f]" : "[%s]";
+            
+            // Maskiere RegEx für openHAB (.items-Dateien benötigen doppelte Backslashes)
+            const escapedPatternForOh = pattern.replace(/\\/g, '\\\\');
+
+            // 1. Profil-Ausdruck
+            profileOutput.value = `REGEX:${escapedPatternForOh}`;
+
+            // 2. Vollständige Items-Deklaration
+            const itemDef = `${type} ${name} "Analysierter Wert ${patternLabel}" { channel="http:url:device:channel" [profile="transform:REGEX", function="${escapedPatternForOh}"] }`;
+            itemOutput.value = itemDef;
+        }
+
+        // Kopierfunktion
+        function copyToClipboard(id) {
+            const el = document.getElementById(id);
+            if (!el.value) return;
+            navigator.clipboard.writeText(el.value).then(() => {
+                alert("Erfolgreich kopiert!");
+            });
+        }
+
+        // Event-Listeners für Realtime-Aktualisierung
+        payloadInput.addEventListener('input', evaluateRegex);
+        regexInput.addEventListener('input', evaluateRegex);
+        itemType.addEventListener('change', () => generateOpenHabSyntax(regexInput.value));
+        itemName.addEventListener('input', () => generateOpenHabSyntax(regexInput.value));
+    </script>
+</body>
+</html>
